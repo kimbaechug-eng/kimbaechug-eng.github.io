@@ -35,6 +35,16 @@ header p{color:#94a3b8}
 #pauseOverlay p{color:#cbd5e1;margin-bottom:24px;font-size:1.1rem}
 #resumeBtn{background:#38bdf8;color:#090d16;border:none;padding:12px 28px;border-radius:10px;font-size:1.1rem;font-weight:bold;cursor:pointer}
 canvas{display:block;width:100vw;height:100vh}
+#authBox{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:10px}
+#userBadge{background:#1e293b;border:1px solid #38bdf8;color:#38bdf8;padding:6px 14px;border-radius:20px;font-size:.9rem;font-weight:bold}
+.authBtn{background:#38bdf8;color:#090d16;border:none;padding:6px 14px;border-radius:8px;font-weight:bold;cursor:pointer;font-size:.85rem}
+.modalBg{display:none;position:fixed;inset:0;background:rgba(9,13,22,0.88);z-index:10002;align-items:center;justify-content:center}
+.modalCard{background:#1e293b;border:2px solid #38bdf8;border-radius:16px;padding:28px;width:320px;text-align:center;color:#fff}
+.modalCard h3{color:#38bdf8;font-size:1.35rem;margin-bottom:14px}
+.modalCard input{width:100%;padding:10px 12px;margin-bottom:10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:1rem;outline:none}
+.modalRow{display:flex;gap:8px;margin-top:6px}
+.modalRow button{flex:1;padding:10px;border:none;border-radius:8px;font-weight:bold;cursor:pointer}
+.btnOk{background:#38bdf8;color:#090d16}.btnNo{background:#475569;color:#fff}
 </style>
 </head>
 <body oncontextmenu="return false">
@@ -42,6 +52,11 @@ canvas{display:block;width:100vw;height:100vh}
   <header>
     <h1>🎮 배추 아케이드</h1>
     <p>설치 없이 바로 즐기는 8종 미니게임 (수박게임 & 테트리스 포함)</p>
+    <div id="authBox">
+      <span id="userBadge">👤 게스트 (비로그인)</span>
+      <button class="authBtn" id="authOpenBtn" onclick="openAuth()">로그인 / 계정생성</button>
+      <button class="authBtn" id="logoutBtn" style="display:none;background:#ef4444;color:#fff" onclick="logoutUser()">로그아웃</button>
+    </div>
   </header>
   <section class="rkBox">
     <div class="rkTop"><h3>🏆 명예의 전당 (최고 기록 보드)</h3><button class="rstBtn" onclick="resetRk()">기록 초기화</button></div>
@@ -72,10 +87,33 @@ canvas{display:block;width:100vw;height:100vh}
   <button id="pauseBtn" onclick="tryPause()">⏸ 일시정지 [P]</button>
   <div id="pauseOverlay">
     <h2>⏸ 일시정지 중</h2>
-    <p>비밀번호(4783) 인증 완료 — 게임이 안전하게 멈춰 있습니다.</p>
+    <p>비밀번호 인증 완료 — 게임이 안전하게 멈춰 있습니다.</p>
     <button id="resumeBtn" onclick="resumeGame()">▶ 게임 계속하기</button>
   </div>
   <canvas id="c" width="1280" height="720"></canvas>
+</div>
+<div id="authModal" class="modalBg">
+  <div class="modalCard">
+    <h3>👤 플레이어 로그인</h3>
+    <input type="text" id="loginId" placeholder="닉네임 (아이디)" maxlength="12">
+    <input type="password" id="loginPw" placeholder="비밀번호 (숫자/문자)" maxlength="16">
+    <p style="font-size:.78rem;color:#94a3b8;margin-bottom:8px">처음 입력한 닉네임은 자동 가입되며 계정별 기록이 저장됩니다.</p>
+    <div class="modalRow">
+      <button class="btnOk" onclick="submitAuth()">확인</button>
+      <button class="btnNo" onclick="closeAuth()">취소</button>
+    </div>
+  </div>
+</div>
+<div id="pwModal" class="modalBg">
+  <div class="modalCard" style="border-color:#facc15">
+    <h3 style="color:#facc15">🔒 일시정지 잠금</h3>
+    <p style="font-size:.85rem;color:#cbd5e1;margin-bottom:12px">비밀번호를 입력해야 일시정지됩니다.</p>
+    <input type="password" id="pausePwInput" placeholder="••••" maxlength="8" onkeydown="if(event.key==='Enter')confirmPause()">
+    <div class="modalRow">
+      <button class="btnOk" style="background:#facc15" onclick="confirmPause()">일시정지</button>
+      <button class="btnNo" onclick="closePwModal()">취소</button>
+    </div>
+  </div>
 </div>
 <script>
 const c=document.getElementById("c"),x=c.getContext("2d"),VW=1280,VH=720,H=Math.hypot,A=Math.atan2,C=Math.cos,S=Math.sin;
@@ -86,14 +124,48 @@ window.requestAnimationFrame=function(fn){
   if(isPaused){pausedFn=fn;return 0;}
   return _origRAF(fn);
 };
+let curUser=localStorage.getItem("bc_curUser")||"";
+let usersDB=JSON.parse(localStorage.getItem("bc_users")||"{}");
+const DEF_RK='{"w1":0,"k1":0,"l2":1,"m2":0,"p3":0,"k4":0,"l4":1,"s5":0,"w6":0,"s7":0,"s8":0,"ln8":0}';
+let RK=JSON.parse(DEF_RK);
+function rkKey(){return curUser?"bc_rk8_"+curUser:"bc_rk8";}
+function loadUserRk(){RK=JSON.parse(localStorage.getItem(rkKey())||DEF_RK);renderRk();}
+function updateAuthUI(){
+  const badge=document.getElementById("userBadge"),openB=document.getElementById("authOpenBtn"),outB=document.getElementById("logoutBtn");
+  if(curUser){badge.textContent=`👤 ${curUser} 님 접속중`;openB.style.display="none";outB.style.display="inline-block";}
+  else{badge.textContent="👤 게스트 (비로그인)";openB.style.display="inline-block";outB.style.display="none";}
+  loadUserRk();
+}
+function openAuth(){document.getElementById("authModal").style.display="flex";document.getElementById("loginId").focus();}
+function closeAuth(){document.getElementById("authModal").style.display="none";document.getElementById("loginId").value="";document.getElementById("loginPw").value="";}
+function submitAuth(){
+  let id=document.getElementById("loginId").value.trim(),pw=document.getElementById("loginPw").value;
+  if(!id||!pw){alert("닉네임과 비밀번호를 모두 입력하세요.");return;}
+  if(usersDB[id]){
+    if(usersDB[id]!==pw){alert("비밀번호가 일치하지 않습니다.");return;}
+  }else{
+    usersDB[id]=pw;localStorage.setItem("bc_users",JSON.stringify(usersDB));
+  }
+  curUser=id;localStorage.setItem("bc_curUser",curUser);closeAuth();updateAuthUI();
+}
+function logoutUser(){curUser="";localStorage.removeItem("bc_curUser");updateAuthUI();}
 function tryPause(){
   if(isPaused)return;
-  let pw=prompt("일시정지 비밀번호 4자리를 입력하세요:");
-  if(pw==="4783"){
+  document.getElementById("pausePwInput").value="";
+  document.getElementById("pwModal").style.display="flex";
+  setTimeout(()=>document.getElementById("pausePwInput").focus(),50);
+}
+function closePwModal(){document.getElementById("pwModal").style.display="none";}
+function confirmPause(){
+  let pw=document.getElementById("pausePwInput").value;
+  if(pw==="5923"){
+    closePwModal();
     isPaused=true;
     document.getElementById("pauseOverlay").style.display="flex";
-  }else if(pw!==null){
+  }else{
     alert("비밀번호가 틀렸습니다!");
+    document.getElementById("pausePwInput").value="";
+    document.getElementById("pausePwInput").focus();
   }
 }
 function resumeGame(){
@@ -103,11 +175,11 @@ function resumeGame(){
   if(pausedFn){let fn=pausedFn;pausedFn=null;_origRAF(fn);}
 }
 window.addEventListener("keydown",e=>{
+  if(document.getElementById("pwModal").style.display==="flex"||document.getElementById("authModal").style.display==="flex")return;
   if(document.getElementById("gameWrap").style.display==="block"&&(e.key==="p"||e.key==="P")){
     if(!isPaused)tryPause();
   }
 },true);
-let RK=JSON.parse(localStorage.getItem("bc_rk8")||'{"w1":0,"k1":0,"l2":1,"m2":0,"p3":0,"k4":0,"l4":1,"s5":0,"w6":0,"s7":0,"s8":0,"ln8":0}');
 function renderRk(){
   document.getElementById("rk1").textContent=`${RK.w1} 승 (최다 ${RK.k1}킬)`;
   document.getElementById("rk2").textContent=`Lv.${RK.l2} (${RK.m2} 메소)`;
@@ -118,9 +190,9 @@ function renderRk(){
   document.getElementById("rk7").textContent=`${RK.s7} 점`;
   document.getElementById("rk8").textContent=`${RK.s8} 점 (${RK.ln8} 줄)`;
 }
-renderRk();
-function saveRk(fn){fn(RK);localStorage.setItem("bc_rk8",JSON.stringify(RK));renderRk();}
-function resetRk(){localStorage.removeItem("bc_rk8");location.reload();}
+updateAuthUI();
+function saveRk(fn){fn(RK);localStorage.setItem(rkKey(),JSON.stringify(RK));renderRk();}
+function resetRk(){localStorage.removeItem(rkKey());loadUserRk();}
 function sfx(f,t,d,v){
   if(isPaused)return;
   try{
@@ -137,6 +209,7 @@ function getPos(e){let r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*(
 function launch(m){
   isPaused=false;pausedFn=null;
   document.getElementById("pauseOverlay").style.display="none";
+  document.getElementById("pwModal").style.display="none";
   document.getElementById("lobby").style.display="none";
   document.getElementById("gameWrap").style.display="block";
   if(rafId)cancelAnimationFrame(rafId);
