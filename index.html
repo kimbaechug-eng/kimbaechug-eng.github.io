@@ -37,20 +37,20 @@ header p{color:#94a3b8}
 canvas{display:block;width:100vw;height:100vh}
 #authBox{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:10px}
 #userBadge{background:#1e293b;border:1px solid #38bdf8;color:#38bdf8;padding:6px 14px;border-radius:20px;font-size:.9rem;font-weight:bold}
-.authBtn{background:#38bdf8;color:#090d16;border:none;padding:6px 14px;border-radius:8px;font-weight:bold;cursor:pointer;font-size:.85rem}
+.authBtn{background:#38bdf8;color:#090d16;border:none;padding:7px 15px;border-radius:8px;font-weight:bold;cursor:pointer;font-size:.88rem}
 .modalBg{display:none;position:fixed;inset:0;background:rgba(9,13,22,0.88);z-index:10002;align-items:center;justify-content:center}
-.modalCard{background:#1e293b;border:2px solid #38bdf8;border-radius:16px;padding:28px;width:320px;text-align:center;color:#fff}
-.modalCard h3{color:#38bdf8;font-size:1.35rem;margin-bottom:14px}
+.modalCard{background:#1e293b;border:2px solid #facc15;border-radius:16px;padding:28px;width:320px;text-align:center;color:#fff}
+.modalCard h3{color:#facc15;font-size:1.35rem;margin-bottom:14px}
 .modalCard input{width:100%;padding:10px 12px;margin-bottom:10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:1rem;outline:none}
 .modalRow{display:flex;gap:8px;margin-top:6px}
 .modalRow button{flex:1;padding:10px;border:none;border-radius:8px;font-weight:bold;cursor:pointer}
-.btnOk{background:#38bdf8;color:#090d16}.btnNo{background:#475569;color:#fff}
+.btnOk{background:#facc15;color:#090d16}.btnNo{background:#475569;color:#fff}
 </style>
 </head>
 <body oncontextmenu="return false">
 <script>
 (async function(){
-  const BANNED_IPS = ["123.45.67.89"]; // ← 차단할 상대방 IP 주소를 여기에 입력하세요
+  const BANNED_IPS = ["123.45.67.89"]; // ← 차단할 IP가 있으면 여기에 입력
   function blockScreen(msg){
     document.body.innerHTML = `<div style="position:fixed;inset:0;background:#090d16;color:#ef4444;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:999999;font-family:'Malgun Gothic',sans-serif;text-align:center"><h1 style="font-size:3rem;margin-bottom:12px">⛔ ${msg}</h1><p style="color:#94a3b8;font-size:1.1rem">보안 정책에 의해 접속이 제한되었습니다.</p></div>`;
     try{window.stop();}catch(e){}
@@ -76,9 +76,9 @@ canvas{display:block;width:100vw;height:100vh}
     <h1>🎮 배추 아케이드</h1>
     <p>설치 없이 바로 즐기는 8종 미니게임 (수박게임 & 테트리스 포함)</p>
     <div id="authBox">
-      <span id="userBadge">👤 게스트 (비로그인)</span>
-      <button class="authBtn" id="authOpenBtn" onclick="openAuth()">로그인 / 계정생성</button>
-      <button class="authBtn" id="logoutBtn" style="display:none;background:#ef4444;color:#fff" onclick="logoutUser()">로그아웃</button>
+      <span id="userBadge">🔒 로그인 후 플레이 가능</span>
+      <button class="authBtn" id="authOpenBtn" onclick="openAuth()">이메일 로그인 / 가입</button>
+      <button class="authBtn" id="logoutBtn" style="display:none;background:#ef4444;color:#fff" onclick="emailLogout()">로그아웃</button>
     </div>
   </header>
   <section class="rkBox">
@@ -116,29 +116,37 @@ canvas{display:block;width:100vw;height:100vh}
   <canvas id="c" width="1280" height="720"></canvas>
 </div>
 <div id="authModal" class="modalBg">
-  <div class="modalCard">
-    <h3>👤 플레이어 로그인</h3>
-    <input type="text" id="loginId" placeholder="닉네임 (아이디)" maxlength="12">
-    <input type="password" id="loginPw" placeholder="비밀번호 (숫자/문자)" maxlength="16">
-    <p style="font-size:.78rem;color:#94a3b8;margin-bottom:8px">처음 입력한 닉네임은 자동 가입되며 계정별 기록이 저장됩니다.</p>
+  <div class="modalCard" style="border-color:#38bdf8">
+    <h3 style="color:#38bdf8">👤 플레이어 로그인 / 가입</h3>
+    <input type="email" id="loginEmail" placeholder="이메일 주소 (학교/Gmail/네이버)" maxlength="50">
+    <input type="password" id="loginPw" placeholder="비밀번호 (6자리 이상)" maxlength="20" onkeydown="if(event.key==='Enter')submitEmailAuth()">
+    <p style="font-size:.78rem;color:#94a3b8;margin-bottom:10px">처음 입력한 이메일은 자동 가입되며, 관리자 대시보드에 기록됩니다.</p>
     <div class="modalRow">
-      <button class="btnOk" onclick="submitAuth()">확인</button>
+      <button class="btnOk" style="background:#38bdf8" onclick="submitEmailAuth()">로그인 / 가입</button>
       <button class="btnNo" onclick="closeAuth()">취소</button>
     </div>
   </div>
 </div>
 <div id="pwModal" class="modalBg">
-  <div class="modalCard" style="border-color:#facc15">
-    <h3 style="color:#facc15">🔒 일시정지 잠금</h3>
+  <div class="modalCard">
+    <h3>🔒 일시정지 잠금</h3>
     <p style="font-size:.85rem;color:#cbd5e1;margin-bottom:12px">비밀번호를 입력해야 일시정지됩니다.</p>
     <input type="password" id="pausePwInput" placeholder="••••" maxlength="8" onkeydown="if(event.key==='Enter')confirmPause()">
     <div class="modalRow">
-      <button class="btnOk" style="background:#facc15" onclick="confirmPause()">일시정지</button>
+      <button class="btnOk" onclick="confirmPause()">일시정지</button>
       <button class="btnNo" onclick="closePwModal()">취소</button>
     </div>
   </div>
 </div>
+<script src="https://jsdelivr.net"></script>
 <script>
+const SUPABASE_URL = "https://supabase.co";
+const SUPABASE_KEY = "sb_publishable_GNpXhPjTECbRg8I1WdyQzA_YbrP-OLL";
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ★ 여기에 차단할 상대방 이메일 주소를 입력하세요
+const BANNED_EMAILS = ["차단할상대방이메일@gmail.com"];
+
 const c=document.getElementById("c"),x=c.getContext("2d"),VW=1280,VH=720,H=Math.hypot,A=Math.atan2,C=Math.cos,S=Math.sin;
 if(!CanvasRenderingContext2D.prototype.roundRect){CanvasRenderingContext2D.prototype.roundRect=function(rx,ry,rw,rh){this.rect(rx,ry,rw,rh);};}
 let AC=null,rafId=null,isPaused=false,pausedFn=null;
@@ -147,33 +155,75 @@ window.requestAnimationFrame=function(fn){
   if(isPaused){pausedFn=fn;return 0;}
   return _origRAF(fn);
 };
-let curUser=localStorage.getItem("bc_curUser")||"";
-let usersDB=JSON.parse(localStorage.getItem("bc_users")||"{}");
+let curUser="",curUserEmail="";
 const DEF_RK='{"w1":0,"k1":0,"l2":1,"m2":0,"p3":0,"k4":0,"l4":1,"s5":0,"w6":0,"s7":0,"s8":0,"ln8":0}';
 let RK=JSON.parse(DEF_RK);
 let pauseStep=parseInt(localStorage.getItem("bc_pauseStep")||"0",10);
 function getPausePw(){return String(5923+pauseStep*10);}
 function rkKey(){return curUser?"bc_rk8_"+curUser:"bc_rk8";}
 function loadUserRk(){RK=JSON.parse(localStorage.getItem(rkKey())||DEF_RK);renderRk();}
-function updateAuthUI(){
-  const badge=document.getElementById("userBadge"),openB=document.getElementById("authOpenBtn"),outB=document.getElementById("logoutBtn");
-  if(curUser){badge.textContent=`👤 ${curUser} 님 접속중`;openB.style.display="none";outB.style.display="inline-block";}
-  else{badge.textContent="👤 게스트 (비로그인)";openB.style.display="inline-block";outB.style.display="none";}
-  loadUserRk();
+
+function openAuth(){
+  document.getElementById("authModal").style.display="flex";
+  document.getElementById("loginEmail").focus();
 }
-function openAuth(){document.getElementById("authModal").style.display="flex";document.getElementById("loginId").focus();}
-function closeAuth(){document.getElementById("authModal").style.display="none";document.getElementById("loginId").value="";document.getElementById("loginPw").value="";}
-function submitAuth(){
-  let id=document.getElementById("loginId").value.trim(),pw=document.getElementById("loginPw").value;
-  if(!id||!pw){alert("닉네임과 비밀번호를 모두 입력하세요.");return;}
-  if(usersDB[id]){
-    if(usersDB[id]!==pw){alert("비밀번호가 일치하지 않습니다.");return;}
-  }else{
-    usersDB[id]=pw;localStorage.setItem("bc_users",JSON.stringify(usersDB));
+function closeAuth(){
+  document.getElementById("authModal").style.display="none";
+  document.getElementById("loginEmail").value="";
+  document.getElementById("loginPw").value="";
+}
+async function submitEmailAuth(){
+  const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+  const password = document.getElementById("loginPw").value;
+  if(!email || !email.includes("@")){ alert("올바른 이메일 주소를 입력하세요!"); return; }
+  if(password.length < 6){ alert("비밀번호는 6자리 이상으로 입력하세요!"); return; }
+  if(BANNED_EMAILS.map(e=>e.toLowerCase()).includes(email)){
+    localStorage.setItem("bc_banned","1");
+    alert("차단된 이메일 계정입니다.");
+    return;
   }
-  curUser=id;localStorage.setItem("bc_curUser",curUser);closeAuth();updateAuthUI();
+  let { error } = await sb.auth.signInWithPassword({ email, password });
+  if(error){
+    const signUpRes = await sb.auth.signUp({ email, password });
+    if(signUpRes.error){
+      alert("로그인/가입 실패: " + signUpRes.error.message);
+      return;
+    }
+  }
+  closeAuth();
 }
-function logoutUser(){curUser="";localStorage.removeItem("bc_curUser");updateAuthUI();}
+async function emailLogout(){
+  await sb.auth.signOut();
+  location.reload();
+}
+sb.auth.onAuthStateChange(async (event, session) => {
+  const badge = document.getElementById("userBadge");
+  const openB = document.getElementById("authOpenBtn");
+  const outB = document.getElementById("logoutBtn");
+  if(session && session.user){
+    const email = (session.user.email || "").toLowerCase();
+    if(BANNED_EMAILS.map(e=>e.toLowerCase()).includes(email)){
+      localStorage.setItem("bc_banned", "1");
+      await sb.auth.signOut();
+      document.body.innerHTML = `<div style="position:fixed;inset:0;background:#090d16;color:#ef4444;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:999999;font-family:'Malgun Gothic',sans-serif;text-align:center"><h1 style="font-size:3rem;margin-bottom:12px">⛔ 차단된 계정입니다</h1><p style="color:#94a3b8">${email} 계정은 접속이 제한되었습니다.</p></div>`;
+      return;
+    }
+    curUserEmail = email;
+    curUser = email;
+    badge.textContent = `👤 ${email}`;
+    openB.style.display = "none";
+    outB.style.display = "inline-block";
+    loadUserRk();
+  }else{
+    curUserEmail = "";
+    curUser = "";
+    badge.textContent = "🔒 로그인 후 플레이 가능";
+    openB.style.display = "inline-block";
+    outB.style.display = "none";
+    loadUserRk();
+  }
+});
+
 function tryPause(){
   if(isPaused)return;
   document.getElementById("pausePwInput").value="";
@@ -217,7 +267,7 @@ function renderRk(){
   document.getElementById("rk7").textContent=`${RK.s7} 점`;
   document.getElementById("rk8").textContent=`${RK.s8} 점 (${RK.ln8} 줄)`;
 }
-updateAuthUI();
+loadUserRk();
 function saveRk(fn){fn(RK);localStorage.setItem(rkKey(),JSON.stringify(RK));renderRk();}
 function resetRk(){localStorage.removeItem(rkKey());loadUserRk();}
 function sfx(f,t,d,v){
@@ -234,6 +284,7 @@ function sfx(f,t,d,v){
 }
 function getPos(e){let r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*(VW/r.width),y:(e.clientY-r.top)*(VH/r.height)};}
 function launch(m){
+  if(!curUserEmail){alert("먼저 이메일로 로그인해 주세요!");openAuth();return;}
   isPaused=false;pausedFn=null;
   document.getElementById("pauseOverlay").style.display="none";
   document.getElementById("pwModal").style.display="none";
