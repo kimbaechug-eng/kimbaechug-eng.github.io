@@ -73,8 +73,8 @@ canvas{display:block;width:100vw;height:100vh}
     <div class="card featured"><div><span class="badge b6">3D 1인칭 FPS ★완성</span><h2>6. 로블록스 라이벌 1인칭</h2><p>화면 클릭 시 마우스 록! AR(1)·스나이퍼(2, 우클릭 줌)·리볼버(3)·주먹(4, F빠른주먹 3타 어퍼컷)·더블점프(Space)·슬라이드(Ctrl/C)·수류탄(G)·섬광탄(V)</p></div><button class="btn" onclick="launch(6)">▶ 라이벌 플레이</button></div>
     <div class="card featured"><div><span class="badge b7">퍼즐 아케이드 ★완성</span><h2>7. 네온 테트리스</h2><p>7-Bag 랜덤, 고스트 블록, 홀드(C), 넥스트, 하드드롭(Space), 콤보 보너스! (방향키, Z/X 회전)</p></div><button class="btn" onclick="launch(7)">▶ 테트리스 플레이</button></div>
     <div class="card featured"><div><span class="badge b9">합체 퍼즐 ★완성</span><h2>9. 배추 수박게임</h2><p>체리→딸기→포도→한라봉→감→사과→배→복숭아→파인애플→멜론→수박! (마우스 이동 & 클릭 투하)</p></div><button class="btn" onclick="launch(9)">▶ 수박게임 플레이</button></div>
-    <div class="card"><div><span class="badge b1">5:5 MOBA</span><h2>1. 협곡 미니 대전</h2><p>3000x3000 맵 넥서스 파괴 대전 (클릭 이동, Q/W/E/R, B강화)</p></div><button class="btn" onclick="launch(1)">▶ 플레이</button></div>
-    <div class="card"><div><span class="badge b2">2D RPG</span><h2>2. 메이플 미니 월드</h2><p>몬스터와 머쉬맘 사냥! (방향키, Space 점프, Z/X/C 스킬)</p></div><button class="btn" onclick="launch(2)">▶ 플레이</button></div>
+    <div class="card"><div><span class="badge b1">5:5 MOBA</span><h2>1. 협곡 미니 대전</h2><p>넥서스 파괴 대전 (클릭 이동, Q/W/E/R, B강화)</p></div><button class="btn" onclick="launch(1)">▶ 플레이</button></div>
+    <div class="card"><div><span class="badge b2">2D RPG</span><h2>2. 메이플 미니 월드</h2><p>몬스터 사냥 & 레벨업! (방향키, Space 점프, Z/X/C 스킬)</p></div><button class="btn" onclick="launch(2)">▶ 플레이</button></div>
     <div class="card"><div><span class="badge b3">하드코어 점프</span><h2>3. 네온 지오메트리 대시</h2><p>가시를 넘어 100% 완주하세요! (Space / 클릭)</p></div><button class="btn" onclick="launch(3)">▶ 플레이</button></div>
     <div class="card"><div><span class="badge b4">로그라이크</span><h2>4. 배추 뱀파이어 서바이버</h2><p>자동 무기로 몰려오는 적을 처치하며 생존! (WASD / 방향키)</p></div><button class="btn" onclick="launch(4)">▶ 플레이</button></div>
     <div class="card"><div><span class="badge b5">아케이드</span><h2>5. 네온 블록 브레이커</h2><p>모든 네온 블록을 파괴하세요! (마우스 / 방향키)</p></div><button class="btn" onclick="launch(5)">▶ 플레이</button></div>
@@ -163,7 +163,8 @@ function launch(id){
   document.getElementById("lobby").style.display="none";
   document.getElementById("pauseOverlay").style.display="none";
   document.getElementById("gameWrap").style.display="block";
-  [null,initMoba,initMaple,initDash,initVamp,initBrick,initRivals,initTetris,initSnake,initSuika][id]();
+  const games={1:initMoba,2:initMaple,3:initDash,4:initVamp,5:initBrick,6:initRivals,7:initTetris,8:initSnake,9:initSuika};
+  if(games[id])games[id]();
 }
 
 function togglePause(){
@@ -197,23 +198,25 @@ function exitGame(){
 window.addEventListener("keydown",e=>{if(e.key==="Escape"&&currentGame>0)togglePause();});
 /* 6. 로블록스 라이벌 1인칭 3D FPS */
 function initRivals(){
-  const MAP=[,
- ,
- ,
- ,
- ,
- ,
- ,
- ,
- ,
- ,
- ,
- ,
- ,
- ,
- ,
-    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+  const MAP_STR=[
+    "1111111111111111",
+    "1000000000000001",
+    "1002200000033001",
+    "1002000000003001",
+    "1000000110000001",
+    "1000000000000001",
+    "1000100000010001",
+    "1000100230010001",
+    "1000100320010001",
+    "1000100000010001",
+    "1000000000000001",
+    "1000000110000001",
+    "1003000000002001",
+    "1003300000022001",
+    "1000000000000001",
+    "1111111111111111"
   ];
+  const MAP=MAP_STR.map(r=>r.split("").map(Number));
   const WPN=[
     null,
     {name:"AR 돌격소총",dmg:22,head:38,rate:7,ammo:30,max:30,rld:65,spread:.03,col:"#38bdf8"},
@@ -434,20 +437,11 @@ function initRivals(){
   }
   loop();
 }
-
-/* 7. 네온 테트리스 (7-Bag, 홀드, 고스트, 넥스트, 콤보) */
+/* 7. 네온 테트리스 */
 function initTetris(){
   const COLS=10,ROWS=20,BS=32,OX=480,OY=40;
-  const SHAPES=[
-    null,
-    [[1,1,1,1]],                         // I
-    [[2,0,0],[2,2,2]],                   // J
-    [[0,0,3],[3,3,3]],                   // L
-    [[4,4],[4,4]],                       // O
-    [[0,5,5],[5,5,0]],                   // S
-    [[0,6,0],[6,6,6]],                   // T
-    [[7,7,0],[0,7,7]]                    // Z
-  ];
+  const SHAPE_STR=[null,"1111","200/222","003/333","44/44","055/550","060/666","770/077"];
+  const SHAPES=SHAPE_STR.map(s=>s?s.split("/").map(r=>r.split("").map(Number)):null);
   const COLORS=[null,"#38bdf8","#3b82f6","#f97316","#facc15","#4ade80","#a855f7","#f43f5e"];
   let board=Array.from({length:ROWS},()=>Array(COLS).fill(0));
   let bag=[],hold=0,canHold=true,score=0,lines=0,combo=-1,dropT=0,ov=false;
@@ -459,8 +453,7 @@ function initTetris(){
     }
     return bag.pop();
   }
-  let nextType=nextFromBag();
-  let cur={type:0,m:[],x:3,y:0};
+  let nextType=nextFromBag(),cur={type:0,m:[],x:3,y:0};
 
   function spawn(t){
     let type=t||nextType;
@@ -583,7 +576,7 @@ function initTetris(){
   }
   loop();
 }
-/* 9. 배추 수박게임 (11단계 과일 물리 합체) */
+/* 9. 배추 수박게임 */
 function initSuika(){
   const FRUITS=[
     {r:16,col:"#e11d48",pts:2,name:"체리"},
