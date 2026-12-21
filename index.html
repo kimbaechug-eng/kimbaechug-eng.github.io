@@ -54,7 +54,6 @@
   .btn-cyan { background: linear-gradient(90deg, #22d3ee, #0284c7); color: #050814; }
   .btn-green { background: linear-gradient(90deg, #4ade80, #06b6d4); color: #050814; }
 
-  /* 시크릿 모달 */
   #secret-modal {
     display: none; position: fixed; inset: 0; background: rgba(4, 7, 18, 0.88);
     backdrop-filter: blur(6px); z-index: 9999; align-items: center; justify-content: center;
@@ -197,7 +196,6 @@
 </script>
 </body>
 </html>
-
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -235,16 +233,16 @@
   </div>
   <div class="help">이동: WASD | 점프: Space | 달리기: Shift | 블록 파괴: 좌클릭 | 블록 설치: 우클릭 | 슬롯: 1~6 / 휠 | 일시정지: ESC</div>
 
-  <script src="js/Block.js"></script>
-  <script src="js/Noise.js"></script>
-  <script src="js/TextureGen.js"></script>
-  <script src="js/World.js"></script>
-  <script src="js/Camera.js"></script>
-  <script src="js/Player.js"></script>
-  <script src="js/Raycast.js"></script>
-  <script src="js/Rasterizer.js"></script>
-  <script src="js/Renderer3D.js"></script>
-  <script src="js/Main.js"></script>
+  <script src="Block.js"></script>
+  <script src="Noise.js"></script>
+  <script src="TextureGen.js"></script>
+  <script src="World.js"></script>
+  <script src="Camera.js"></script>
+  <script src="Player.js"></script>
+  <script src="Raycast.js"></script>
+  <script src="Rasterizer.js"></script>
+  <script src="Renderer3D.js"></script>
+  <script src="Main.js"></script>
 </body>
 </html>
 const Block = {
@@ -267,6 +265,51 @@ const Block = {
     return id === 0 || id === 5 || id === 7;
   }
 };
+class Noise {
+  constructor(seed) {
+    this.p = new Uint8Array(512);
+    const perm = new Uint8Array(256);
+    for (let i = 0; i < 256; i++) perm[i] = i;
+
+    let s = (seed % 2147483647) || 12345;
+    if (s <= 0) s += 2147483646;
+    const nextRand = () => (s = (s * 16807) % 2147483647) / 2147483647;
+
+    for (let i = 255; i > 0; i--) {
+      const idx = Math.floor(nextRand() * (i + 1));
+      const tmp = perm[i];
+      perm[i] = perm[idx];
+      perm[idx] = tmp;
+    }
+    for (let i = 0; i < 512; i++) this.p[i] = perm[i & 255];
+  }
+
+  fade(t) { return t * t * t * (t * (t * 6 - 15) + 10); }
+  lerp(t, a, b) { return a + t * (b - a); }
+
+  grad(hash, x, z) {
+    const h = hash & 7;
+    const u = h < 4 ? x : z;
+    const v = h < 4 ? z : x;
+    return ((h & 1) ? -u : u) + ((h & 2) ? -2.0 * v : 2.0 * v);
+  }
+
+  noise2D(x, z) {
+    const X = Math.floor(x) & 255;
+    const Z = Math.floor(z) & 255;
+    x -= Math.floor(x);
+    z -= Math.floor(z);
+    const u = this.fade(x);
+    const v = this.fade(z);
+    const a = this.p[X] + Z, aa = this.p[a], ab = this.p[a + 1];
+    const b = this.p[X + 1] + Z, ba = this.p[b], bb = this.p[b + 1];
+
+    return this.lerp(v,
+      this.lerp(u, this.grad(this.p[aa], x, z), this.grad(this.p[ba], x - 1, z)),
+      this.lerp(u, this.grad(this.p[ab], x, z - 1), this.grad(this.p[bb], x - 1, z - 1))
+    );
+  }
+}
 const TEXTURES = Array.from({ length: 8 }, () =>
   Array.from({ length: 3 }, () => new Uint32Array(256))
 );
@@ -691,7 +734,6 @@ const player = new Player();
 const raycast = new Raycast();
 const renderer = new Renderer3D(new Rasterizer(WIDTH, HEIGHT, imgData));
 
-// 초기 안전 스폰 위치 설정
 for (let y = world.SIZE_Y - 1; y >= 0; y--) {
   if (Block.isSolid(world.getBlock(32, y, 32))) {
     player.y = y + 1.5;
@@ -833,3 +875,6 @@ function gameLoop(now) {
 }
 
 requestAnimationFrame(gameLoop);
+</script>
+</body>
+</html>
